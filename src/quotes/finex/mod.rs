@@ -1,10 +1,8 @@
 use std::collections::HashSet;
-#[cfg(test)] use std::fs;
 use std::io::Cursor;
-#[cfg(test)] use std::path::Path;
 
 use calamine::{Reader, Xlsx};
-use reqwest::blocking::{Client, Response};
+use reqwest::blocking::Client;
 
 use crate::core::GenericResult;
 #[cfg(test)] use crate::currency::Cash;
@@ -16,16 +14,16 @@ use crate::util::{self, DecimalRestrictions};
 
 use super::{SupportedExchange, QuotesMap, QuotesProvider};
 
-// Temporary provider to workaround FinEx funds suspension status (see https://finex-etf.ru/calc/nav)
+// Temporary provider to workaround FinEx funds liquidation status (see https://finex-etf.ru/calc/nav)
 pub struct Finex {
-    url: String,
+    url: Option<String>,
     client: Client,
 }
 
 impl Finex {
-    pub fn new(url: &str) -> Finex {
+    pub fn new(url: Option<&str>) -> Finex {
         Finex {
-            url: url.to_owned(),
+            url: url.map(ToOwned::to_owned),
             client: Client::new(),
         }
     }
@@ -45,9 +43,15 @@ impl QuotesProvider for Finex {
             return Ok(QuotesMap::new());
         }
 
-        let url = format!("{}/v1/fonds/nav.xlsx", self.url);
+        let Some(base_url) = &self.url else {
+            // https://api.finex-etf.ru/v1/fonds/nav.xlsx is not available anymore, so use a saved last observed version
+            // of the file now.
+            return get_quotes(include_bytes!("nav.xlsx"), symbols);
+        };
+
+        let url = format!("{base_url}/v1/fonds/nav.xlsx");
         Ok(http::send_request(&self.client, &url, None)
-            .and_then(|response| get_quotes(response, symbols))
+            .and_then(|response| get_quotes(&response.bytes()?, symbols))
             .map_err(|e| format!("Failed to get quotes from {url}: {e}"))?)
     }
 }
@@ -77,8 +81,7 @@ struct QuotesRow {
 impl TableReader for QuotesRow {
 }
 
-fn get_quotes(response: Response, symbols: &[&str]) -> GenericResult<QuotesMap> {
-    let data = response.bytes()?;
+fn get_quotes(data: &[u8], symbols: &[&str]) -> GenericResult<QuotesMap> {
     let parser = Box::new(QuotesParser {});
 
     let mut sheets = Xlsx::new(Cursor::new(data))?.worksheets();
@@ -113,7 +116,7 @@ mod tests {
     #[test]
     fn quotes() {
         let mut server = Server::new();
-        let client = Finex::new(&server.url());
+        let client = Finex::new(Some(&server.url()));
         let _mock = mock_response(&mut server);
 
         let mut quotes = QuotesMap::new();
@@ -123,12 +126,10 @@ mod tests {
     }
 
     fn mock_response(server: &mut Server) -> Mock {
-        let path = Path::new(file!()).parent().unwrap().join("testdata/finex.xlsx");
-
         server.mock("GET", "/v1/fonds/nav.xlsx")
             .with_status(200)
             .with_header("Content-Type", "application/xlsx; charset=utf-8")
-            .with_body(fs::read(path).unwrap())
+            .with_body(include_bytes!("testdata/nav.xlsx").as_slice())
             .create()
     }
 }

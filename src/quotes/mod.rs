@@ -155,8 +155,8 @@ impl Quotes {
             providers.push(Arc::new(Stooq::new(stooq_config, alpha_vantage)));
         }
 
-        // Prefer FinEx provider over MOEX until their funds are suspended
-        providers.push(Arc::new(Finex::new("https://api.finex-etf.ru")));
+        // Prefer FinEx provider over MOEX until their funds finish the liquidation
+        providers.push(Arc::new(Finex::new(None)));
 
         providers.push({
             // For other MOEX stocks prefer MOEX provider
