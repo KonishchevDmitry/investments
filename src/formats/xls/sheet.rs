@@ -46,25 +46,36 @@ impl SheetReader {
         self.next_row_id + 1
     }
 
-    pub fn next_row(&mut self) -> Option<&[Cell]> {
-        while self.next_row_id < self.sheet.height() {
-            let row = self.sheet.index(self.next_row_id);
-            if self.parser.skip_row(row) {
+    pub fn next_rows(&mut self) -> impl Iterator<Item=&[Cell]> {
+        std::iter::from_fn(|| {
+            while self.next_row_id < self.sheet.height() {
+                let row = self.sheet.index(self.next_row_id);
+                if self.parser.skip_row(row) {
+                    self.next_row_id += 1;
+                    continue;
+                }
+
+                self.prev_row_id.replace(self.next_row_id);
                 self.next_row_id += 1;
-                continue;
+                return Some(row);
             }
 
-            self.prev_row_id.replace(self.next_row_id);
-            self.next_row_id += 1;
-            return Some(row);
-        }
+            self.eof_reached = true;
+            None
+        })
+    }
 
-        self.eof_reached = true;
-        None
+    // We implement next_row() here over next_rows() – and not the other way around, because of borrow checker limitations
+    pub fn next_row(&mut self) -> Option<&[Cell]> {
+        self.next_rows().next()
     }
 
     pub fn next_row_checked(&mut self) -> GenericResult<&[Cell]> {
         Ok(self.next_row().ok_or("Got an unexpected end of sheet")?)
+    }
+
+    pub fn next_non_empty_row(&mut self) -> Option<&[Cell]> {
+        self.next_rows().find(|row| !is_empty_row(row))
     }
 
     pub fn step_back(&mut self) {
@@ -72,13 +83,9 @@ impl SheetReader {
         self.eof_reached = false;
     }
 
-    #[allow(dead_code)]
     pub fn skip_empty_rows(&mut self) {
-        while let Some(row) = self.next_row() {
-            if !is_empty_row(row) {
-                self.step_back();
-                break;
-            }
+        if self.next_non_empty_row().is_some() {
+            self.step_back();
         }
     }
 

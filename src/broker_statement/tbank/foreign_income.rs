@@ -126,8 +126,7 @@ struct ForeignIncomeRow {
 
 impl TableReader for ForeignIncomeRow {
     fn next_row(sheet: &mut SheetReader) -> Option<&[Cell]> {
-        loop {
-            let row = sheet.next_row()?;
+        for row in sheet.next_rows() {
             let left_trimmed_row = xls::trim_row_left(row);
 
             if let Some(Cell::String(value)) = left_trimmed_row.iter().next() {
@@ -143,11 +142,10 @@ impl TableReader for ForeignIncomeRow {
                 }
             }
 
-            return Some(unsafe {
-                // Loop confuses the borrow checker
-                std::slice::from_raw_parts(row.as_ptr(), row.len())
-            })
+            return Some(row);
         }
+
+        None
     }
 }
 

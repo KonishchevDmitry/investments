@@ -111,11 +111,7 @@ fn parse_cash_flows(
         info: CashFlowRow,
     }
 
-    while let Some(row) = parser.sheet.next_row() {
-        if xls::is_empty_row(row) {
-            continue;
-        }
-
+    while let Some(row) = parser.sheet.next_non_empty_row() {
         let row = xls::strip_row_expecting_columns(row, 1)?;
         let title = xls::get_string_cell(row[0])?;
 

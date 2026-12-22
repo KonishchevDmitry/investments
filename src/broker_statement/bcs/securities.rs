@@ -76,24 +76,9 @@ struct SecurityRow {
 }
 
 impl TableReader for SecurityRow {
-    fn next_row<'a>(sheet: &'a mut SheetReader) -> Option<&'a [Cell]> {
-        let (first_sheet, second_sheet) = unsafe {
-            // Fighting with borrow checker
-            let sheet = sheet as *mut SheetReader;
-            (&mut *sheet as &'a mut SheetReader, &mut *sheet as &'a mut SheetReader)
-        };
-
-        let first_row = first_sheet.next_row()?;
-        if !xls::is_empty_row(first_row) {
-            return Some(first_row);
-        }
-
-        let second_row = second_sheet.next_row()?;
-        if xls::is_empty_row(second_row) {
-            return None;
-        }
-
-        Some(second_row)
+    fn next_row(sheet: &mut SheetReader) -> Option<&[Cell]> {
+        // Skip a single empty row, but no more
+        sheet.next_rows().take(2).find(|row| !xls::is_empty_row(row))
     }
 }
 
