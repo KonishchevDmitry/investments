@@ -115,8 +115,7 @@ impl CashFlowRow {
                         dividend.name, formatting::format_date(self.date), result, dividend.amount);
                 }
 
-                statement.dividend_accruals(self.date, issuer.clone(), true).add(self.date, dividend.amount);
-                statement.tax_accruals(self.date, issuer, true).add(self.date, dividend.amount - result);
+                statement.add_dividend(self.date, issuer, dividend.amount, dividend.amount - result, true);
             },
 
             _ if operation.starts_with("Зачисление участнику акции ") => {

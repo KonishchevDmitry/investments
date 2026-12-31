@@ -138,8 +138,7 @@ impl<'a> StatementParser<'a> {
         }
 
         let issuer_id = InstrumentId::Isin(isin);
-        self.statement.dividend_accruals(dividend.date, issuer_id.clone(), true).add(dividend.date, gross_amount);
-        self.statement.tax_accruals(dividend.date, issuer_id, true).add(dividend.date, tax_withheld);
+        self.statement.add_dividend(dividend.date, issuer_id, gross_amount, tax_withheld, true);
 
         self.statement.deposits_and_withdrawals.push(
             CashAssets::new_from_cash(dividend.date, -net_amount));

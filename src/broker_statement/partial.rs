@@ -125,6 +125,13 @@ impl PartialBrokerStatement {
         Ok(())
     }
 
+    pub fn add_dividend(&mut self, date: Date, issuer: InstrumentId, gross_amount: Cash, tax_withheld: Cash, strict_tax: bool) {
+        self.dividend_accruals(date, issuer.clone(), true).add(date, gross_amount);
+        if !tax_withheld.is_zero() {
+            self.tax_accruals(date, issuer, strict_tax).add(date, tax_withheld);
+        }
+    }
+
     pub fn dividend_accruals(&mut self, date: Date, issuer: InstrumentId, strict: bool) -> &mut DividendAccruals {
         self.dividend_accruals.entry(DividendId::new(date, issuer))
             .or_insert_with(|| DividendAccruals::new(strict))

@@ -65,21 +65,18 @@ impl CashFlow {
                 let (issuer_id, tax_withheld) = parse_dividend_description(&self.description).ok_or_else(|| format!(
                     "Unsupported dividend description: {:?}", self.description))?;
 
-                let mut amount = util::validate_named_cash(
+                let net_amount = util::validate_named_cash(
                     "dividend amount", currency, amount,
                     DecimalRestrictions::StrictlyPositive)?;
 
-                if let Some(tax_withheld) = tax_withheld {
-                    if tax_withheld.currency != amount.currency {
-                        return Err!(
-                            "Got withheld tax for {issuer_id} dividend ({}) in an unexpected currency: {} vs {}",
-                            formatting::format_date(date), tax_withheld.currency, amount.currency);
-                    }
-                    amount += tax_withheld;
-                    statement.tax_accruals(date, issuer_id.clone(), true).add(date, tax_withheld);
+                let tax_withheld = tax_withheld.unwrap_or_else(|| Cash::zero(currency));
+                if tax_withheld.currency != net_amount.currency {
+                    return Err!(
+                        "Got withheld tax for {issuer_id} dividend ({}) in an unexpected currency: {} vs {}",
+                        formatting::format_date(date), tax_withheld.currency, net_amount.currency);
                 }
 
-                statement.dividend_accruals(date, issuer_id, true).add(date, amount);
+                statement.add_dividend(date, issuer_id, net_amount + tax_withheld, tax_withheld, true);
             },
 
             _ => return Err!("Unsupported cash flow type: {:?}", self.operation),

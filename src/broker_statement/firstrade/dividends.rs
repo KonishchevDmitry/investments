@@ -56,8 +56,7 @@ pub fn parse_dividend(
     };
 
     let issuer_id = InstrumentId::Symbol(issuer.to_owned());
-    parser.statement.dividend_accruals(date, issuer_id.clone(), true).add(date, amount);
-    parser.statement.tax_accruals(date, issuer_id, false).add(date, tax_withheld);
+    parser.statement.add_dividend(date, issuer_id, amount, tax_withheld, false);
 
     Ok(())
 }
