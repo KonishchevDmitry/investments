@@ -4,7 +4,7 @@ mod foreign_income;
 
 use std::ffi::OsStr;
 use std::fs::{self, File};
-use std::io::{BufReader, BufWriter};
+use std::io::{BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use chrono::Datelike;
@@ -84,8 +84,9 @@ impl TaxStatement {
         let temp_path = util::temp_path(&self.path);
 
         File::create(&temp_path).map_err(GenericError::from).and_then(|file| {
-            let writer = BufWriter::new(file);
-            Ok(serde_json::to_writer_pretty(writer, &self.contents)?)
+            let mut writer = BufWriter::new(file);
+            serde_json::to_writer_pretty(&mut writer, &self.contents)?;
+            Ok(writer.flush()?)
         }).map_err(|e| {
             let _ = fs::remove_file(&temp_path);
             format!("Failed to save the tax statement to {temp_path:?}: {e}")
