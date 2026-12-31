@@ -10,7 +10,7 @@ use crate::currency::{Cash, CashAssets, MultiCurrencyCashAccount};
 use crate::currency::converter::{CurrencyConverter, CurrencyConverterRc};
 use crate::exchanges::Exchange;
 use crate::formatting;
-use crate::quotes::{Quotes, QuotesRc, HistoricalQuotes};
+use crate::quotes::{QuotesRc, HistoricalQuotes};
 use crate::time::{Date, Period};
 use crate::types::Decimal;
 
@@ -55,27 +55,27 @@ impl StockBenchmark {
         Ok(benchmark)
     }
 
-    fn select_instrument(&self, date: Date, today: Date, quotes: &Quotes, first: bool) -> GenericResult<(Date, CurrentInstrument<'_>)> {
+    fn select_instrument(&self, date: Date, today: Date, first: bool) -> GenericResult<CurrentInstrument<'_>> {
         let Some((&start_date, instrument)) = self.instruments.range(..=date).last() else {
             return Err!("There is no benchmark instrument for {}", formatting::format_date(date));
         };
 
-        // We don't select the passed date as instrument transition date, because it's highly likely that instrument
-        // transition date was carefully selected as a date with minimum volatility for this instrument.
+        // It's highly likely that the instrument transition date was carefully selected as a date with minimum
+        // volatility for this instrument, so we must switch on that exact date.
         //
         // But if it's the first instrument, there will be no transition actually, so we can narrow quotes period.
-        let transition_date = if first {
-            date
-        } else {
-            start_date
-        };
+        if !first && date != start_date {
+            return Err!(
+                "An attempt to switch instrument for {:?} at a non transition date: {}",
+                self.name, formatting::format_date(date));
+        }
 
         let until = self.instruments.range((Bound::Excluded(start_date), Bound::Unbounded)).next()
             .map(|(date, _instrument)| date).copied();
 
         let quotes_period = Period::new(
-            instrument.id.exchange.min_last_working_day(transition_date),
-            std::cmp::max(transition_date, until.unwrap_or(today)),
+            instrument.id.exchange.min_last_working_day(date),
+            until.unwrap_or(today),
         )?;
 
         debug!(
@@ -84,18 +84,18 @@ impl StockBenchmark {
 
         let mut candles = HistoricalQuotes::new();
         for symbol in [&instrument.id.symbol].into_iter().chain(instrument.aliases.iter()) {
-            candles = quotes.get_historical(instrument.id.exchange, symbol, quotes_period)?;
+            candles = self.quotes.get_historical(instrument.id.exchange, symbol, quotes_period)?;
             if !candles.is_empty() {
                 break
             }
         }
 
-        Ok((transition_date, CurrentInstrument {
+        Ok(CurrentInstrument {
             spec: instrument,
             quotes: candles,
             until,
             quantity: dec!(0),
-        }))
+        })
     }
 }
 
@@ -113,12 +113,8 @@ impl Benchmark for StockBenchmark {
     ) -> GenericResult<Vec<BacktestingResult>> {
         let start_date = cash_flows.first().unwrap().date;
 
-        let (transition_date, instrument) = self.select_instrument(start_date, today, &self.quotes, true)?;
-        assert_eq!(transition_date, start_date);
-
         Backtester {
             method, currency,
-            quotes: self.quotes.clone(),
             converter: self.converter.clone(),
 
             benchmark: self,
@@ -131,7 +127,7 @@ impl Benchmark for StockBenchmark {
             today,
 
             cash_assets: MultiCurrencyCashAccount::new(),
-            instrument: instrument
+            instrument: self.select_instrument(start_date, today, true)?,
         }.backtest()
     }
 }
@@ -139,7 +135,6 @@ impl Benchmark for StockBenchmark {
 struct Backtester<'a> {
     method: BenchmarkPerformanceType,
     currency: &'a str,
-    quotes: QuotesRc,
     converter: CurrencyConverterRc,
 
     benchmark: &'a StockBenchmark,
@@ -180,8 +175,11 @@ impl Backtester<'_> {
         while self.date != date {
             if self.full.is_some() {
                 self.close_day()?; // Steps to the next day
+            } else if let Some(until) = self.instrument.until {
+                assert!(until > self.date);
+                self.date = std::cmp::min(date, until);
             } else {
-                self.date = date; // Attention: jumps to the requested date possibly skipping some transitions
+                self.date = date;
             }
 
             let Some(transition_date) = self.instrument.until else {
@@ -191,13 +189,9 @@ impl Backtester<'_> {
             if self.date < transition_date {
                 continue;
             }
+            assert_eq!(self.date, transition_date);
 
-            let (transition_date, mut new_instrument) = self.benchmark.select_instrument(
-                self.date, self.today, &self.quotes, false)?;
-
-            if self.full.is_some() {
-                assert_eq!(transition_date, self.date);
-            }
+            let mut new_instrument = self.benchmark.select_instrument(transition_date, self.today, false)?;
 
             match new_instrument.spec.renamed_from.as_ref() {
                 Some(renamed_from) if *renamed_from == self.instrument.spec.id => {
