@@ -185,7 +185,7 @@ impl Backtester<'_> {
     fn process_cash_flow(&mut self, date: Date, amount: Decimal) -> EmptyResult {
         if amount.is_sign_negative() {
             while let Some(deposit) = self.deposits.back() {
-                if deposit.amount >= amount || self.deposits.len() == 1 {
+                if deposit.amount >= -amount || self.deposits.len() == 1 {
                     break;
                 }
 
