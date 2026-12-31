@@ -159,16 +159,15 @@ impl <'a> PortfolioPerformanceAnalyser<'a> {
 
     fn analyse_portfolio_performance(&mut self) -> GenericResult<InstrumentPerformanceAnalysis> {
         trace!("Analysing portfolio performance...");
+        self.transactions.sort_by_key(|transaction| transaction.date);
 
-        if self.transactions.is_empty() {
-            return Err!("The portfolio has no activity yet");
+        let start_date = self.transactions.first().ok_or("The portfolio has no activity yet")?.date;
+        if start_date >= self.today {
+            return Err!("At least one day must have passed since the first transaction to calculate portfolio performance");
         }
 
-        self.transactions.sort_by_key(|transaction| transaction.date);
         let adjusted_transactions = self.adjust_transactions(&self.transactions)?;
-
-        let activity_periods = [InterestPeriod::new(
-            self.transactions.first().unwrap().date, self.today)];
+        let activity_periods = [InterestPeriod::new(start_date, self.today)];
 
         let performance = compare_instrument_to_bank_deposit(
             "portfolio", self.currency, &adjusted_transactions, &activity_periods, self.current_assets)?;
