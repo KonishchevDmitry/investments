@@ -111,18 +111,19 @@ fn is_same_text(
     expected_filename: &Path,
     actual_filename: &Path,
 ) -> XResult<bool> {
-    let expected = &expected_filename.open()?;
-    let actual = &actual_filename.open()?;
-    let expected_iter = BufReader::new(expected);
-    let actual_iter = BufReader::new(actual);
-    for (left, right) in expected_iter.lines().zip(actual_iter.lines()) {
-        let left = left?;
-        let right = right?;
+    let mut expected = BufReader::new(expected_filename.open()?).lines();
+    let mut actual = BufReader::new(actual_filename.open()?).lines();
+
+    loop {
+        let left = expected.next().transpose()?;
+        let right = actual.next().transpose()?;
         if left != right {
             return Ok(false);
         }
+        if left.is_none() {
+            return Ok(true);
+        }
     }
-    Ok(true)
 }
 
 fn is_same_binary(
