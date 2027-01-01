@@ -52,6 +52,8 @@
     "SimplePensionSum": 0.0,
     "SimplifiedDeductSum": 0.0,
     "SimplifiedReturnSum": 0.0,
+    "SimplifiedOver150DeductSum": 0.0,
+    "SimplifiedOver150ReturnSum": 0.0,
     "PensionPaymentsList": [],
     "PensionPaymentsQuantity": 0,
     "ChildEducationQuantity": 0
@@ -82,14 +84,17 @@
   "InvestmentDeduct": {
     "P1SecuritiesSum": 0.0,
     "P1InvestmentPartnershipsSum": 0.0,
+    "P1LongCBSum": 0.0,
     "P2Return": 0.0,
-    "IsP3": false,
+    "IsP3_219_1": false,
     "IndividualInvestmentAccountsList": [],
     "IndividualInvestmentAccountQuantity": 0
   },
   "LongTermDeduct": {
     "NewIndividualInvestmentAccountsList": [],
     "LongTermAgreementsList": [],
+    "P23Return": 0.0,
+    "IsP4_219_2": false,
     "IndividualInvestmentAccountQuantity": 0,
     "LongTermAgreementsQuantity": 0
   },

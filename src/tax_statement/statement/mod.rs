@@ -21,7 +21,7 @@ use crate::util;
 pub use self::countries::CountryCode;
 use self::foreign_income::{Currency, Deduction, ForeignIncome, IncomeType, TaxWithheld};
 
-const SUPPORTED_YEAR: i32 = 2025;
+const SUPPORTED_YEAR: i32 = 2026;
 
 #[derive(Debug)]
 pub struct TaxStatement {
@@ -276,7 +276,7 @@ mod tests {
 
         {
             let currency = "USD"; // 840 - Доллар США
-            let currency_rate = dec!(101.6797);
+            let currency_rate = dec!(78.2267);
 
             let local_amount = amount * currency_rate;
             let local_tax_withheld = util::round(tax_withheld * currency_rate, 2);
@@ -303,16 +303,16 @@ mod tests {
 
         for currency in [CurrencyTestCase {
             name: "AUD", // 036 - Австралийский доллар
-            rate: dec!(63.1533),
+            rate: dec!(52.4979),
         }, CurrencyTestCase {
             name: "EUR", // 978 - Евро
-            rate: dec!(106.1028),
+            rate: dec!(92.0938),
         }, CurrencyTestCase {
             name: "GBP", // 826 - Фунт стерлингов
-            rate: dec!(127.4962),
+            rate: dec!(105.6060),
         }, CurrencyTestCase {
             name: "HKD", // 344 - Гонконгский доллар
-            rate: dec!(13.1225),
+            rate: dec!(10.0678),
         }, CurrencyTestCase {
             name: "RUB", // 643 - Российский рубль
             rate: dec!(1),
