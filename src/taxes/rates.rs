@@ -17,6 +17,8 @@ pub trait TaxRate: DynClone {
 
 dyn_clone::clone_trait_object!(TaxRate);
 
+pub type TaxRateBuilder = Box<dyn Fn(Decimal) -> Box<dyn TaxRate>>;
+
 #[derive(Clone)]
 pub struct FixedTaxRate {
     rate: Decimal,

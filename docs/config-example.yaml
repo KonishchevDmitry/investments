@@ -188,11 +188,12 @@ portfolios:
     instrument_names:
       RU000A1078J7: СФН - Современный 8
 
-# Starting from 2021 progressive tax rate has replaced the fixed one in Russia. Here you can specify your non-investment
-# income by year to make investments calculate tax rate taking into account this tax base.
-#
-# Starting from 2025 we've got progressive tax rate with two separate tax bases for income from employment and
-# investments, so for years starting from 2025 this configuration setting is ignored, since it's different tax base.
+# Here you can specify your non-investment income by year to make investments calculate tax rate taking into account
+# this tax base:
+# - Starting from 2021 progressive tax rate has replaced the fixed one in Russia.
+# - Starting from 2025 we've got progressive tax rate with two separate tax bases for income from employment and
+#   investments, so for 2025 and 2026 years this configuration setting is ignored, since it's different tax base.
+# - Starting from 2027 we've got a new progressive tax rate with single tax base.
 #taxes:
 #  income:
 #    2021: 4_321_012
@@ -272,20 +273,20 @@ anchors:
     exchange: MOEX
 
 # Configures benchmarks for portfolio backtesting according to the following rules:
-# * At this time only MOEX and LSE exchanges are available. LSE historical quotes are available only when Alpha Vantage
+# - At this time only MOEX and LSE exchanges are available. LSE historical quotes are available only when Alpha Vantage
 #   API key is specified (quotes.alphavantage.api_key setting). T-Bank API (brokers.tbank.api_token setting) is highly
 #   recommended for MOEX historical quotes, because MOEX API is buggy.
-# * It's assumed that accumulating ETF are used for benchmarks (because historical quotes don't provide dividend history).
-# * Each benchmark may be marked with provider info which allows to track performance of single index using different
+# - It's assumed that accumulating ETF are used for benchmarks (because historical quotes don't provide dividend history).
+# - Each benchmark may be marked with provider info which allows to track performance of single index using different
 #   ETF providers (and split the results using provider label in metrics).
-# * Each benchmark may transition from one ETF to another during its life. For example, you want to track performance of
+# - Each benchmark may transition from one ETF to another during its life. For example, you want to track performance of
 #   SBMX, TMOS and EQMX ETF (Russian stocks), but your portfolio has been created when these ETF weren't available yet.
 #   In this case you select the closest analog (FXRL ETF), which will be used until some point of time, selected by you
 #   (typically some day with low volatility) at which backtesting logic sell all your FXRL and buy SBMX/TMOS/EQMX.
 #
 # Historical API handle instrument renames differently:
-# * With MOEX API you need to request quotes for different symbols depending on the period.
-# * T-Bank API forgets all previous instrument symbols and returns all quotes by its current symbol.
+# - With MOEX API you need to request quotes for different symbols depending on the period.
+# - T-Bank API forgets all previous instrument symbols and returns all quotes by its current symbol.
 # `aliases` field helps to write search rules which will work with both provider types.
 backtesting:
   benchmarks:

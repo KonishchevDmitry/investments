@@ -22,7 +22,7 @@ pub use self::long_term_ownership::{
     NetLtoDeduction, NetLtoDeductionCalculator};
 pub use self::net_calculator::{NetTax, NetTaxCalculator};
 pub use self::payment_day::{TaxPaymentDay, TaxPaymentDaySpec};
-pub use self::rates::{TaxRate, FixedTaxRate, ProgressiveTaxRate};
+pub use self::rates::{FixedTaxRate, ProgressiveTaxRate, TaxRate, TaxRateBuilder};
 pub use self::remapping::TaxRemapping;
 
 #[derive(Default, Deserialize)]
