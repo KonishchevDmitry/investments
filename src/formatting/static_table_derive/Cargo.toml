@@ -1,6 +1,6 @@
 [package]
 name = "static_table_derive"
-version = "0.1.85"
+version = "0.1.86"
 description = "Procedural macros for investments crate"
 
 authors = ["Dmitry Konishchev <konishchev@gmail.com>"]
@@ -12,7 +12,7 @@ edition = "2024"
 proc-macro = true
 
 [dependencies]
-darling = "0.23.0"
-proc-macro2 = "1.0.106"
-quote = "1.0.45"
-syn = "2.0.117"
+darling = "0.24.1"
+proc-macro2 = "1.0.113"
+quote = "1.0.47"
+syn = "3.0.15"

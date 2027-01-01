@@ -34,7 +34,7 @@ pub struct PingRequest {
 #[allow(clippy::all)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PingDelaySettings {
-    /// Задержка (пинг) сообщений:  5000–180 000 миллисекунд. Значение по умолчанию — 120 000.
+    /// Задержка (пинг) сообщений:  5000–180 000 миллисекунд. Значение по умолчанию — 60 000.
     #[prost(int32, optional, tag = "15")]
     pub ping_delay_ms: ::core::option::Option<i32>,
 }
@@ -187,7 +187,7 @@ impl InstrumentType {
 pub enum InstrumentStatus {
     /// Значение не определено.
     Unspecified = 0,
-    /// По умолчанию — базовый список инструментов, которыми можно торговать через T-Invest API. Сейчас списки доступных бумаг в API и других интерфейсах совпадают — кроме внебиржевых бумаг, но в будущем списки могут различаться.
+    /// По умолчанию — базовый список инструментов, которыми можно торговать через API для Т-Банк Инвестиций. Сейчас списки доступных бумаг в API и других интерфейсах совпадают — кроме внебиржевых бумаг, но в будущем списки могут различаться.
     Base = 1,
     /// Список всех инструментов.
     All = 2,
@@ -1276,6 +1276,9 @@ pub struct Bond {
     /// Флаг достаточной ликвидности.
     #[prost(bool, tag = "56")]
     pub liquidity_flag: bool,
+    /// Признак облигации с индексируемым номиналом.
+    #[prost(bool, tag = "57")]
+    pub indexed_nominal_flag: bool,
     /// Дата первой минутной свечи.
     #[prost(message, optional, tag = "61")]
     pub first_1min_candle_date: ::core::option::Option<::prost_types::Timestamp>,
@@ -1294,6 +1297,12 @@ pub struct Bond {
     /// Дата оферты.
     #[prost(message, optional, tag = "69")]
     pub call_date: ::core::option::Option<::prost_types::Timestamp>,
+    /// Название базового индикатора для облигаций с индексируемым номиналом.
+    #[prost(string, tag = "70")]
+    pub base_type_name: ::prost::alloc::string::String,
+    /// Спред актуального купона к базовому индикатору, в процентах.
+    #[prost(message, optional, tag = "80")]
+    pub rate_spread_pct: ::core::option::Option<Quotation>,
     /// Ставка риска в лонг с учетом текущего уровня риска портфеля клиента. [Подробнее про ставки риска](<https://www.tbank.ru/invest/help/brokerage/account/margin/about/#q5>).
     #[prost(message, optional, tag = "90")]
     pub dlong_client: ::core::option::Option<Quotation>,
@@ -1323,6 +1332,9 @@ pub struct Rating {
     /// Признак нахождения под наблюдением.
     #[prost(bool, tag = "5")]
     pub is_under_watch: bool,
+    /// Ссылка на пресс-релиз рейтингового агентства.
+    #[prost(string, tag = "6")]
+    pub press_release_link: ::prost::alloc::string::String,
 }
 /// Объект передачи информации о валюте.
 #[allow(clippy::all)]
@@ -3235,6 +3247,12 @@ pub struct IndexInstrument {
     /// Вес инструмента в составе индекса в %.
     #[prost(message, optional, tag = "2")]
     pub weight: ::core::option::Option<Quotation>,
+    /// Тикер инструмента.
+    #[prost(string, tag = "3")]
+    pub ticker: ::prost::alloc::string::String,
+    /// Класс-код инструмента.
+    #[prost(string, tag = "4")]
+    pub class_code: ::prost::alloc::string::String,
 }
 /// Данные о стране.
 #[allow(clippy::all)]
@@ -3845,6 +3863,12 @@ pub mod risk_rates_response {
         /// Ошибка.
         #[prost(string, optional, tag = "9")]
         pub error: ::core::option::Option<::prost::alloc::string::String>,
+        /// Тикер инструмента.
+        #[prost(string, tag = "10")]
+        pub ticker: ::prost::alloc::string::String,
+        /// Класс-код инструмента.
+        #[prost(string, tag = "11")]
+        pub class_code: ::prost::alloc::string::String,
     }
     #[allow(clippy::all)]
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -4005,7 +4029,11 @@ pub mod get_insider_deals_response {
 /// Запрос цифровых активов
 #[allow(clippy::all)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct DfasRequest {}
+pub struct DfasRequest {
+    /// Статус запрашиваемых ЦФА. [Возможные значения](#instrumentstatus).
+    #[prost(enumeration = "InstrumentStatus", optional, tag = "1")]
+    pub instrument_status: ::core::option::Option<i32>,
+}
 /// Цифровой актив
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -4088,6 +4116,12 @@ pub struct DfaResponse {
     /// Значение НКД (накопленного купонного дохода) на дату.
     #[prost(message, optional, tag = "26")]
     pub aci_value: ::core::option::Option<Quotation>,
+    /// Класс-код инструмента.
+    #[prost(string, tag = "27")]
+    pub class_code: ::prost::alloc::string::String,
+    /// Текущий режим торгов инструмента.
+    #[prost(enumeration = "SecurityTradingStatus", tag = "28")]
+    pub trading_status: i32,
 }
 /// Nested message and enum types in `DfaResponse`.
 pub mod dfa_response {
@@ -4677,6 +4711,7 @@ pub mod instruments_service_client {
         missing_docs,
         clippy::wildcard_imports,
         clippy::let_unit_value,
+        clippy::double_must_use,
     )]
     use tonic::codegen::*;
     use tonic::codegen::http::Uri;
@@ -7926,6 +7961,7 @@ pub mod market_data_service_client {
         missing_docs,
         clippy::wildcard_imports,
         clippy::let_unit_value,
+        clippy::double_must_use,
     )]
     use tonic::codegen::*;
     use tonic::codegen::http::Uri;
@@ -8290,6 +8326,7 @@ pub mod market_data_stream_service_client {
         missing_docs,
         clippy::wildcard_imports,
         clippy::let_unit_value,
+        clippy::double_must_use,
     )]
     use tonic::codegen::*;
     use tonic::codegen::http::Uri;
